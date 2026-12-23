@@ -25,7 +25,7 @@ const key='vaq-prep-v1', core=questions.filter(q=>!q.sample), cases=questions.fi
 const labels={single:'单选',multi:'多选',math:'金额计算',tf:'判断'};
 const allIds=core.map(q=>q.id);
 const day=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/86400000);
-let state={log:{},saved:[],sessions:{},daily:null}, persistent=true;
+let state={log:{},saved:[],sessions:{}}, persistent=true;
 try{const data=JSON.parse(localStorage.getItem(key)); if(data) state=data;}catch{persistent=false}
 function save(){
   try{localStorage.setItem(key,JSON.stringify(state))}catch{persistent=false}
@@ -35,24 +35,25 @@ function shuffle(arr){
   for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
   return a;
 }
-const missed=()=>questions.filter(q=>state.log[q.id]?.wrong).map(q=>q.id);
-const due=()=>questions.filter(q=>state.log[q.id]?.due<=day()).map(q=>q.id);
-function daily(){
-  if(state.daily?.day===day())return state.daily;
-  const priority=i=>{const v=state.log[i];return !v?1:v.due<=day()?v.wrong?0:2:3};
-  const ordered=ids=>shuffle(ids).sort((a,b)=>priority(a)-priority(b));
-  const ids=[];
-  for(const [kind,count] of Object.entries({single:9,multi:3,tf:2,math:2})){
-    ids.push(...ordered(core.filter(q=>q.type===kind).map(q=>q.id)).slice(0,count));
+// Keep the original storage key and the attempts made in the former daily sets.
+if(state.daily){
+  if(state.daily.day===day()){
+    for(const id of state.daily.ids.slice(0,state.daily.done))if(state.log[id])state.log[id].date=day();
   }
-  const groups=shuffle([...new Set(cases.map(q=>q.t))]);
-  const seen=t=>cases.filter(q=>q.t===t).reduce((n,q)=>n+(state.log[q.id]?.tries||0),0);
-  const next=groups.sort((a,b)=>seen(a)-seen(b))[0];
-  state.daily={day:day(),ids:shuffle(ids).concat(cases.filter(q=>q.t===next).map(q=>q.id)),done:0,score:0};
-  delete state.sessions.daily;save();return state.daily;
+  delete state.daily;
+  delete state.sessions.daily;
+  save();
+}
+const statusLabels={all:'全部',pass:'已通过',review:'待复习',new:'未做'};
+const statusOf=id=>!state.log[id]?'new':state.log[id].wrong||state.log[id].flag?'review':'pass';
+const byStatus=k=>questions.filter(q=>k==='all'||statusOf(q.id)===k).map(q=>q.id);
+const missed=()=>byStatus('review');
+let listFilter='all';
+function counts(){
+  return `<div class="card stats">${['pass','review','new'].map(k=>button('list:'+k,stat(byStatus(k).length,statusLabels[k]),'center')).join('')}</div>`;
 }
 let page='home',session,active,from='home',filter='all',query='';
-const tabs=[['home','今日'],['book','题库'],['case','疑难案例'],['pen','文书'],['review','复习']];
+const tabs=[['home','练习'],['book','题库'],['case','疑难案例'],['pen','文书'],['review','清单']];
 const button=(act,body,cls='btn')=>`<button class="${cls}" data-go="${act}">${body}</button>`;
 const iconBtn=(act,k,label,cls='')=>`<button class="icon ${cls}" aria-label="${label}" title="${label}" data-go="${act}">${ico(k)}</button>`;
 const track=(a,b)=>`<div class="track"><i style="width:${100*a/b}%"></i></div>`;
@@ -70,11 +71,17 @@ function source(code){
 const refs=q=>`<div class="tags">${q.r.split(';').map(source).join('')}</div>`;
 const disclaimer='个人备考练习 · 虚构案例 · 请勿输入真实个案资料';
 function home(){
-  const d=daily(),done=d.done===20,seen=Object.keys(state.log).length;
-  return `<div class="hero">${art}<div class="cap">Daily practice · Queensland</div>
-  <h1>${done?'今日已完成':'今日 20 题'}</h1><small>${done?'答对 '+d.score+' 题 · 20 题已完成':d.done?'已完成 '+d.done+' / 20 · 答对 '+d.score+' 题':'16 道专项题 ＋ 1 个四步案例'}</small>
-  ${button(done?'review':'start:daily',(done?'查看复习':d.done?'继续练习':'开始练习')+ico('arrow',19))}</div>
-  <div class="card stats">${stat(seen+' / 224','已练题目')}${stat(missed().length,'待纠错')}${stat(due().length,'到期复习')}</div>
+  const seen=Object.keys(state.log).length;
+  const today=Object.values(state.log).filter(entry=>entry.date===day()).length;
+  const goal=state.goal!==false;
+  const finished=seen===questions.length;
+  return `<div class="hero">${art}<div class="cap">VAQ · Practice deck</div>
+  <h1>${finished?'全题库已练完':seen?'继续刷题':'自由刷题'}</h1>
+  <small>已练 ${seen} / ${questions.length} 题 · 进度自动保存</small>
+  ${button(finished?'review':'start:flow',(finished?'查看清单':seen?'接着上次练':'开始练习')+ico('arrow',19))}</div>
+  <div class="row goal"><span class="small">今天已练 ${today} 题${goal?today>=20?' · 已达目标':' · 目标 20 题':''}</span>${button('goal',goal?'隐藏目标':'显示每日目标','link')}</div>
+  ${counts()}
+  ${button('review','查看全部刷题清单 '+ico('right',16),'link full centerLink')}
   ${section('专项训练',button('info','依据与使用说明 '+ico('right',15),'link'))}
   <div class="grid">${tile('book','book','分章刷题','20 章 · 200 题')}${tile('case','case','疑难案例','6 份档案 · 24 步')}${tile('pen','pen','英文文书','邮件、记录和简报')}${tile('start:exam','exam','模拟测验','30 题 · 逐题解析')}</div>
   ${section('快速练习')}<div class="card" style="padding:0 15px">${line('start:math','card','金额与抵扣','分项限额、重复赔付与自付额')}${line('start:talk','pen','Stakeholder engagement','申请人、警方、NGO、诊所与内部协作')}${line('bank','book','双语速查','按词汇、案情或法条找题')}</div>
@@ -103,13 +110,16 @@ function results(){
 }
 function bank(){return heading('Quick reference','双语速查')+'<input id="search" aria-label="搜索题目" placeholder="例如 s 88、误工、consent" type="search" autocomplete="off"><div id="matches">'+results()+'</div>'}
 function review(){
-  const attempted=Object.values(state.log),n=attempted.reduce((a,t)=>a+t.tries,0),right=attempted.reduce((a,t)=>a+t.hits,0);
-  const row=(act,icon,title,ids,empty)=>ids.length?line('start:'+act,icon,title,ids.length+' 题 · 点击练习'):`<div class="line muted">${ico(icon)}<span class="grow">${title}<small>${empty}</small></span></div>`;
-  return heading('Recall & repeat','复习记录','错题可立即重练，答对后按 1、3、7、14、30 天循环安排复习。')+
-   `<div class="card stats">${stat(n,'作答次数')}${stat(n?Math.round(100*right/n)+'%':'—','累计正确率')}${stat(state.saved.length,'收藏')}</div>`+
-   row('wrong','review','错题重练',missed(),'暂无错题')+row('due','card','到期复习',due(),'暂无到期题目')+row('saved','star','收藏夹',state.saved,'答题时点星标收藏')+
-   section('按章节查漏')+topics.map((t,i)=>{const ids=questions.filter(q=>q.t===i&&state.log[q.id]?.wrong);return ids.length?line('start:w'+i,String(ids.length),t[1],ids.map(q=>q.en).join(' · ')):''}).join('')+
-   (!missed().length?'<p class="small">最近没有答错的题目。</p>':'')+'<p class="small">学习进度仅保存在当前浏览器。清理网站数据或更换设备可能丢失进度。</p>';
+  const list=byStatus(listFilter),count=missed().length;
+  return heading('Progress list','刷题清单','答错自动加入复习，重答正确即通过。点击「已通过」也能手动标记复习。')+
+    `<div class="tags filters">${Object.entries(statusLabels).map(([k,label])=>button('list:'+k,label+' '+byStatus(k).length,'chip '+(listFilter===k?'on':''))).join('')}</div>`+
+    (count?button('start:wrong','集中复习 '+count+' 题 '+ico('arrow',16),'btn full'):'')+
+    (state.saved.length?button('start:saved',ico('star',16)+' 收藏夹 · '+state.saved.length,'link'):'')+
+    `<p class="small">点击题目可重新练习 · 进度保存在当前设备的浏览器</p>`+
+    (list.length?list.map(i=>{
+      const q=questions[i],status=statusOf(i);
+      return `<div class="item"><button class="grow" data-go="start:q${i}"><small>${String(i+1).padStart(3,'0')} · ${topics[q.t][1]}</small><b>${q.en} · ${q.zh}</b><span class="small preview" lang="en">${q.p}</span></button>${status==='new'?'<span class="badge">未做</span>':button('mark:'+i,statusLabels[status],'badge '+status)}</div>`;
+    }).join(''):'<p class="card center">当前没有这一类题目。</p>');
 }
 function info(){
   return heading('Sources · 23 Dec 2026','依据与使用说明','个人学习工具，与昆州政府无隶属关系。')+
@@ -120,21 +130,24 @@ function info(){
     <p>iPhone 使用 Safari 分享菜单中的“添加到主屏幕”。联网完成首次缓存后可离线练习，进度保存在设备上。</p>
     <p class="small" id="offline">${offlineText}</p>${section('官方资料')}${Object.keys(sources).map(k=>'<div class="line">'+source(k)+'</div>').join('')}`;
 }
-const kinds={daily:'今日练习',exam:'模拟测验',talk:'协作沟通',wrong:'错题重练',due:'到期复习',saved:'收藏夹',...labels};
+const kinds={flow:'自由刷题',exam:'模拟测验',talk:'协作沟通',wrong:'集中复习',saved:'收藏夹',...labels};
 function start(mode){
-  from=page;active=mode;let ids;
-  if(mode==='daily'){if(daily().done===20&&!state.sessions.daily)return go('review');ids=daily().ids;}
+  if(page!=='summary')from=page;
+  active=mode;let ids;
+  if(mode==='flow')ids=byStatus('new');
   else if(mode==='exam')ids=shuffle(allIds).slice(0,30);
   else if(mode==='talk')ids=shuffle(questions.filter(q=>q.sample||q.t===18||[174,176,177,179].includes(q.id)).map(q=>q.id));
   else if(mode==='wrong')ids=missed();
-  else if(mode==='due')ids=due();
   else if(mode==='saved')ids=state.saved.slice();
   else if(/^[tqw]\d+$/.test(mode)){
     const i=Number(mode.slice(1));
     ids=mode[0]==='q'?[i]:questions.filter(q=>q.t===i&&(mode[0]!=='w'||state.log[q.id]?.wrong)).map(q=>q.id);
   }else ids=shuffle(core.filter(q=>q.type===mode).map(q=>q.id));
   const prior=state.sessions[mode];
-  if(prior&&!['wrong','saved','due'].includes(mode)&&!mode.startsWith('w'))session=prior;
+  if(prior&&!['wrong','saved'].includes(mode)&&!mode.startsWith('w')&&!mode.startsWith('q')){
+    session=prior;
+    if(mode==='flow'&&(session.graded||state.log[session.ids[session.pos]]))return advance(1);
+  }
   else{
     if(!ids.length)return go('review');
     session={ids,pos:0,choices:[],score:0,incorrect:[],graded:false};
@@ -154,14 +167,9 @@ function grade(){
   session.graded=true;
   if(ok)session.score++;else session.incorrect.push(id);
   const entry=state.log[id]||{tries:0,hits:0,level:0};
-  entry.tries++;entry.wrong=!ok;
-  if(ok){
-    entry.hits++;
-    if(!entry.due||entry.due<=day())entry.level=Math.min(5,entry.level+1);
-    entry.due=day()+[0,1,3,7,14,30][entry.level];
-  }else{entry.level=0;entry.due=day()}
+  entry.tries++;entry.wrong=!ok;entry.flag=false;entry.date=day();
+  if(ok)entry.hits++;
   state.log[id]=entry;
-  if(active==='daily'){state.daily.done=session.pos+1;state.daily.score=session.score}
   save();render();
   $('feedback').scrollIntoView({block:'start'});
 }
@@ -171,6 +179,7 @@ function quiz(){
   const head=`<div class="row">${button('exit',ico('back',17)+title,'link')}<b>${pos+1} / ${ids.length}</b></div>
     ${track(pos+Number(graded),ids.length)}<div class="row"><div class="end"><span class="tag">${labels[q.type]}</span><small>${q.sample?topics[q.t][1]+' · 第 '+(q.id%4+1)+' 步':topics[q.t][1]}</small></div>
     ${iconBtn('star','star',state.saved.includes(q.id)?'取消收藏':'收藏',state.saved.includes(q.id)?'star':'')}</div>
+    <div class="row pagetip"><small>第 ${q.id+1} 题 · ${graded||active==='flow'?'右滑下一题 →':'答完可右滑 →'}</small>${button('review','清单','link')}</div>
     <h1 class="question" lang="en">${q.p}</h1>${multi?'<p class="small">选择所有适用项，再提交。多选或漏选均不计分。</p>':''}`;
   const options=order.map((i,j)=>{
     const chosen=choices.includes(i),right=i<q.n;
@@ -178,7 +187,9 @@ function quiz(){
     const desc=graded?right?chosen?'✓ 选择正确':'✓ 正确答案 · 你漏选了':chosen?'✕ 你的选择':'':chosen?'已选':'';
     return `<button data-go="pick:${i}" class="choice ${cls}" aria-pressed="${chosen}" ${graded?'disabled':''}><span class="letter">${'ABCD'[j]}</span><span class="grow"><span lang="en">${q.a[i]}</span><small>${desc}</small></span></button>`;
   }).join('');
-  if(!graded)return head+options+(multi?`<button data-go="grade" class="btn full" ${choices.length?'':'disabled'}>提交答案 · ${choices.length} 项</button>`:'');
+  const prev=pos>0&&session.history?button('prev',ico('back',17)+'上一题','link'):'<span></span>';
+  const skip=active==='flow'&&choices.length===0?button('next','跳过，保留未做 '+ico('arrow',17),'link'):'';
+  if(!graded)return head+options+(multi?`<button data-go="grade" class="btn full" ${choices.length?'':'disabled'}>提交答案 · ${choices.length} 项</button>`:'')+`<div class="row">${prev}${skip}</div>`;
   const traps=choices.filter(i=>i>=q.n&&q.reason[i]).map(i=>`<p class="why"><b>${'ABCD'[order.indexOf(i)]} 项的问题</b>　${q.reason[i]}</p>`).join('');
   const missedText=order.filter(i=>i<q.n&&!choices.includes(i)).map(i=>q.a[i]).join(' · ');
   return head+options+`<div id="feedback" role="status" class="card result ${ok?'':'miss'}"><h2>${ok?'✓ 答对了':'再看一下判断依据'}</h2>
@@ -186,13 +197,36 @@ function quiz(){
     ${traps}${!ok&&multi&&missedText?'<p class="why">漏选了 '+missedText+'</p>':''}<p>${q.why}</p>
     ${q.sample?'<details open><summary>'+q.sample[0]+' · 英文示例</summary>'+sample(q)+'</details>':''}
     ${refs(q)}${q.r.includes('Role')?'<small>岗位情境示例，具体处理请遵循部门流程。</small>':''}</div>`+
-    button('next',(pos+1===ids.length?'查看成绩':'下一题')+ico('arrow',18),'btn full sticky');
+    `<div class="row">${prev}<small>左右滑动翻页</small></div>`+
+    `<div class="pager sticky">${ok?button('mark:'+q.id,state.log[q.id].flag?'已标复习 ✓':'标记复习','btn ghost'):'<span class="tag peach">已加入复习</span>'}${button('next',(pos+1===ids.length?'本轮清单':'下一题')+ico('arrow',18),'btn grow')}</div>`;
 }
 function summary(){
+  const s=session,n=s.score+s.incorrect.length;
+  return heading('Session list','本轮清单',`本轮作答 ${n} 题，答对 ${s.score} 题。下方显示每道题的最新状态。`)+
+    button('review','完整刷题清单 '+ico('arrow'),'btn full')+
+    (s.incorrect.length?button('retry','重练本轮错题','btn ghost full space'):'')+
+    button(from,'返回练习','link')+
+    s.ids.map(id=>{const q=questions[id];return `<details class="entry"><summary><span class="badge ${statusOf(id)}">${statusLabels[statusOf(id)]}</span> ${id+1} · ${q.zh}</summary>${q.p}${state.log[id]?'<p>✓ '+q.a.slice(0,q.n).join(' · ')+'</p><p>'+q.why+'</p>'+refs(q):''}${button('start:q'+id,'练习这道题','link')}</details>`}).join('');
+}
+function advance(direction){
   const s=session;
-  return heading('Practice complete','本轮完成')+`<div class="hero center"><h1>${s.score} / ${s.ids.length}</h1><p>正确率 ${Math.round(100*s.score/s.ids.length)}% · ${s.incorrect.length} 道待巩固</p></div>`+
-    (s.incorrect.length?button('retry','重练本轮错题','btn full space'):'')+button(from,'返回练习','btn ghost full space')+
-    s.incorrect.map(id=>{const q=questions[id];return `<details class="entry"><summary>${q.en} · ${q.zh}</summary>${q.p}<p>✓ ${q.a.slice(0,q.n).join(' · ')}</p><p>${q.why}</p>${refs(q)}</details>`}).join('');
+  if(direction<0&&(!s.history||!s.pos))return;
+  if(direction>0&&!s.graded&&(active!=='flow'||s.choices.length))return;
+  s.history??={};
+  s.history[s.pos]={choices:s.choices,graded:s.graded,order:s.order};
+  let pos=s.pos+direction;
+  if(direction<0){while(pos>=0&&!s.history[pos])pos--;if(pos<0)return}
+  // A new question may already have been completed in a different chapter.
+  while(active==='flow'&&direction>0&&pos<s.ids.length&&!s.history[pos]&&state.log[s.ids[pos]])pos++;
+  if(pos===s.ids.length){
+    delete state.sessions[active];save();return go('summary');
+  }
+  s.pos=pos;
+  if(s.history[pos])Object.assign(s,s.history[pos]);else prepare();
+  save();go('quiz');
+  if(!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){
+    $('main').animate?.([{transform:'translateX('+(-direction*36)+'px)',opacity:.6},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'});
+  }
 }
 function go(next){
   if(next==='pen'&&page!=='quiz'&&page!=='summary')filter='all';
@@ -203,6 +237,7 @@ function render(){
   $('nav').innerHTML=tabs.map(([k,t])=>button(k,ico(k)+t,(page===k||page==='quiz'&&from===k)?'on':'')).join('');
   const view={home,book:modules,case:modules,quiz,review,pen:writing,info,summary,bank}[page];
   $('main').innerHTML=(!persistent?'<p class="note">浏览器存储不可用，进度暂时只在本次打开时保留。</p>':'')+view();
+  document.body.classList.toggle('practising',page==='quiz');
   if(page==='bank')$('search').value=query;
 }
 function action(code){
@@ -222,9 +257,15 @@ function action(code){
     const id=session.ids[session.pos];
     state.saved=state.saved.includes(id)?state.saved.filter(i=>i!==id):state.saved.concat(id);save();return render();
   }
-  if(act==='next'&&session.graded){
-    if(++session.pos===session.ids.length){delete state.sessions[active];save();return go('summary')}
-    prepare();save();return go('quiz');
+  if(act==='next'||act==='prev')return advance(act==='next'?1:-1);
+  if(act==='goal'){state.goal=state.goal===false;save();return render()}
+  if(act==='list'){listFilter=arg;return go('review')}
+  if(act==='review'){listFilter='all';return go('review')}
+  if(act==='mark'){
+    const entry=state.log[arg];
+    if(!entry)return;
+    if(entry.wrong)return start('q'+arg);
+    entry.flag=!entry.flag;save();return render();
   }
   if(act==='retry'){
     active='retry';session={ids:session.incorrect.slice(),pos:0,score:0,incorrect:[]};prepare();
@@ -232,6 +273,19 @@ function action(code){
   }
   go(act);
 }
+let finger;
+document.addEventListener('touchstart',e=>{
+  finger=page==='quiz'&&e.touches.length===1&&e.touches[0].clientX>22?e.touches[0]:null;
+},{passive:true});
+document.addEventListener('touchcancel',()=>{finger=null});
+document.addEventListener('touchend',e=>{
+  const a=finger;finger=null;
+  if(!a||page!=='quiz'||e.touches.length)return;
+  const b=e.changedTouches[0],dx=b.clientX-a.clientX,dy=b.clientY-a.clientY;
+  if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6)return;
+  if(e.cancelable)e.preventDefault();
+  advance(dx>0?1:-1);
+},{passive:false});
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b&&!b.disabled)action(b.dataset.go)});
 document.addEventListener('input',e=>{if(e.target.id==='search'){query=e.target.value;$('matches').innerHTML=results()}});
 let offlineText='当前为单文件或在线模式。';
