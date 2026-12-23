@@ -65,24 +65,24 @@ const tile=(act,k,l,d)=>button(act,`<span class="row full"><span class="sym">${i
 // Question IDs are zero-based, shared with the progress log.
 const sections={
   Guide:[
-    [[2],'after-2009','Violence after 2009'],
-    [[7,67],'aggravation','Aggravation of pre-existing conditions'],
-    [[12],'witness','Witnesses'],
-    [[14],'related','Related victims'],
-    [[19],'parent','Parent secondary victims'],
-    [[20],'all','Reporting · All victims'],
-    [[22],'special-primary','Reporting · Special primary victims'],
-    [[29],'before-2009','Violence before 2009'],
-    [[53],'time-limit-requirements','Time limit requirements'],
-    [[169],'offender-debt-recovery-scheme','Offender debt recovery'],
+    [[2],'after-2009','Violence after 2009','For acts of violence that happened after'],
+    [[7,67],'aggravation','Aggravation of pre-existing conditions','or disability that was made worse'],
+    [[12],'witness','Witnesses','A witness is a person who was injured'],
+    [[14],'related','Related victims','A related victim is the close family member'],
+    [[19],'parent','Parent secondary victims','other than a temporary carer'],
+    [[20],'all','Reporting · All victims','must report the violence to police'],
+    [[22],'special-primary','Reporting · Special primary victims','Special primary victim can report the violence'],
+    [[29],'before-2009','Violence before 2009','For acts of violence that happened before'],
+    [[53],'time-limit-requirements','Time limit requirements','Extra time can only be given'],
+    [[169],'offender-debt-recovery-scheme','Offender debt recovery','we can ask the offender to pay'],
     [[189],'offender-debt-recovery-scheme','Safety issues','Safety issues']
   ],
   Apply:[
-    [[1],'who-cannot-apply','Who cannot apply'],
-    [[30],'in-short','Online eligibility'],
+    [[1],'who-cannot-apply','Who cannot apply','the act of violence did not happen in Queensland'],
+    [[30],'in-short','Online eligibility','Only primary or related victims can apply online'],
     [[34],'collapse-accordion-881472-1','Apply online · Steps 5–6'],
     [[18,31,32,33,39],'collapse-accordion-881472-2','Apply by post or email · Step 1'],
-    [[188],'how-long-it-takes','How long it takes']
+    [[188],'how-long-it-takes','How long it takes','Once you receive an email remittance']
   ],
   ID:[
     [[35],'component_876753','List A / B','Applicants making a claim for financial assistance'],
@@ -145,6 +145,36 @@ const definitions={
   's 81(2)':'sec.81-ssec.2-def.specialprimaryvictim','s 81(2)(b)':'sec.81-ssec.2-def.specialprimaryvictim',
   'Sch 3':'sch.3-def.moreseriousactofviolence'
 };
+// Centre short provisions below the sticky government toolbar. The named
+// anchor still works when text fragments are unsupported or wording changes.
+const focusText={
+  's 25':'An act of violence is a crime','s 25(2)':'an act of violence is domestic violence',
+  's 25A':'A crime is an act or omission','s 25B':'A series of related crimes is',
+  's 26':'A primary victim, of','s 26(1)':'who dies or is injured',
+  's 26(3)':'A parent secondary victim, of','s 26(4)':'direct result of witnessing the act',
+  's 26(5)':'A related victim, of','s 26(5),(7)':'A related victim, of',
+  's 26(6)':'a kind mentioned in subsections','s 26(7)':'had a genuine personal relationship',
+  's 27':'In this chapter, injury','s 27(1)(f)':'the following adverse impacts',
+  's 27(2)–(3)':'injury also includes an aggravation','s 28':'For this chapter, exceptional',
+  's 39':'granted under section 38','s 39(f)':'damage to clothing the victim was wearing',
+  's 51(2)':'child is at least 12','s 51(2)–(3)':'child is at least 12',
+  's 51(3)':'granted guardianship of a child','s 51(4)':'victim is an adult with an impaired capacity',
+  's 54(1)':'must be made within 3 years','s 54(1)(b)':'for an application by a related victim',
+  's 54(1)(c)':'the day the child turns 18','s 54(2)':'extend the time for the person making',
+  's 54(4)':'not to extend the','s 59':'withdraw the application',
+  's 64(3)':'within 42 days after the government assessor','s 73':'to undergo an examination','s 78':'The government assessor may grant assistance to a person only',
+  's 81':'the act of violence has not been reported','s 81(1)':'the act of violence has not been reported',
+  's 81(2)':'special primary victim means','s 81(2)(b)':'whether or not it existed',
+  's 82':'the police investigation (if any)','s 82(1)':'the police investigation (if any)',
+  's 88':'proposes to refuse','s 88(1)–(2)':'proposes to refuse',
+  's 88(2)':'proposing to refuse','s 88(2),(4)':'an oral or written submission',
+  's 88(3)':'The stated time must be reasonable','s 88(4)':'consider any submission made',
+  's 88(5)':'Despite subsections','s 90':'each component',
+  's 124':'state in detail the basis','s 124(4)':'or prevent the decision being implemented',
+  's 124(4)–(5)':'or prevent the decision being implemented','s 128':'government assessors as are required',
+  'Sch 2 s 1':'the amount stated for the act','Sch 3':'more serious act of violence means'
+};
+const focus=phrase=>phrase?':~:text='+encodeURIComponent(phrase).replace(/-/g,'%2D'):'';
 const refLink=(url,label)=>`<a class="ref" href="${url}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
 function source(code,id){
   if(id===undefined)return refLink(sources[code][1],sources[code][0]);
@@ -153,7 +183,7 @@ function source(code,id){
   if(code.startsWith('HRA '))return refLink(sources.HRA[1]+'#sec.'+code.slice(4),code);
   if(!sources[code]){
     let anchor=definitions[code]||code.replace(/\(.*/,'').replace(/^s /,'sec.').replace(/^Ch /,'ch.').replace(/^Sch /,'sch.').replace(' s ','-sec.');
-    let label=code;
+    let label=code,phrase=focusText[code];
     if(code==='Ch 6'){anchor='sec.153';label+=' · s 153'}
     if(code==='Sch 2 s 2')label+=' · 金额';
     if(code==='Sch 2 s 3'){
@@ -161,17 +191,20 @@ function source(code,id){
       if(category){
         anchor+='-def.category'+category+'actofviolence';
         label+=' · 类别 '+category;
+        phrase='A category '+category+' act of violence is';
       }
     }
-    if(id===88&&code==='Sch 2 s 1(3)')anchor+='-ssec.3-def.seriousinjury';
-    return refLink(sources.Act[1]+'#'+anchor,'VOCAA · '+label);
+    if(id===88&&code==='Sch 2 s 1(3)'){
+      anchor+='-ssec.3-def.seriousinjury';
+      phrase='serious injury means an injury involving';
+    }
+    return refLink(sources.Act[1]+'#'+anchor+focus(phrase),'VOCAA · '+label);
   }
   const [name,url]=sources[code];
   const location=sections[code]?.find(([ids])=>ids.includes(id));
   if(location){
     const [,anchor,title,phrase]=location;
-    const text=phrase?':~:text='+encodeURIComponent(phrase).replace(/-/g,'%2D'):'';
-    return refLink(url+'#'+anchor+text,name.split(' · ')[0]+' · '+title);
+    return refLink(url+'#'+anchor+focus(phrase),name.split(' · ')[0]+' · '+title);
   }
   if(pdfFiles[code]){
     const page=[91,100,102,103,104,105,112,118,204,205,206,221].includes(id)?2:1;
