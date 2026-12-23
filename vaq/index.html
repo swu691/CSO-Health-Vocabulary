@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f6f0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VAQ Prep">
+<title>VAQ Prep · Assessor practice</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+*{box-sizing:border-box} :root{--paper:#f6f6f0;--ink:#183d39;--green:#115f52;--mute:#58706c;--edge:#dce4dd;--orange:#ffb178;--mint:#e2f2e9;--red:#a4372a}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
+body,button,input{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
+button,input{font-size:inherit;color:inherit}button{background:none;border:0;cursor:pointer;text-align:left;padding:0;touch-action:manipulation}
+button:disabled{cursor:default}button:active:not(:disabled){opacity:.75}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d98647;outline-offset:3px}
+a{color:var(--green);text-underline-offset:3px}svg{display:block;flex:none}
+header,main,.nav{max-width:700px;margin:auto;padding:0 18px}
+header,.row,.end,.brand,.line,.btn,.link{display:flex;align-items:center;gap:10px}
+header,.row{justify-content:space-between}header{padding-top:calc(19px + env(safe-area-inset-top));padding-bottom:18px}
+.brand{font-size:21px;letter-spacing:-.6px;font-weight:780}.brand img{width:35px;height:35px;border-radius:12px}
+main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+.icon{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--edge);background:white;flex:none}
+.hero{position:relative;isolation:isolate;overflow:hidden;border-radius:25px;background:#103f3b;color:white;padding:23px 21px 21px}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#103f3b 12%,transparent 82%)}.hero p,.hero small{color:#c0e3d9}.hero .cap{color:#a8d9cb}.art{position:absolute;right:0;bottom:0;height:100%;width:86%;z-index:-2}
+h1,h2,h3,p{margin:0;overflow-wrap:anywhere}h1{font-size:26px;line-height:1.3;letter-spacing:-.5px}h2{font-size:19px;line-height:1.45}h3{font-size:16px}p{margin:7px 0 12px}.hero h1{margin:9px 0 3px;letter-spacing:-1px;font-size:32px}
+small,.small{font-size:13px;color:var(--mute);line-height:1.55}.cap{font-size:11px;letter-spacing:1.5px;font-weight:750;color:var(--green);text-transform:uppercase}
+.btn{background:var(--green);font-weight:650;color:white;border-radius:14px;padding:13px 17px;min-height:48px;justify-content:center}.btn:disabled{opacity:.45}.hero .btn{margin-top:23px;background:var(--orange);color:#1c3833;padding:12px 17px;width:max-content}
+.full{width:100%}.soft{background:var(--mint);color:var(--green)}.ghost{border:1px solid var(--edge);color:var(--ink);background:white}
+.card,.tile,.choice,.entry{border:1px solid var(--edge);background:white;border-radius:18px;padding:17px;margin:11px 0;box-shadow:0 2px 3px #123d3003}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:14px 0;border-radius:18px}.stats>*+*{border-left:1px solid var(--edge)}.stats strong{display:block;font-size:23px;line-height:1.3;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{margin:0;min-width:0;display:flex;flex-direction:column;gap:6px;padding:15px}.tile .sym,.sym{width:38px;height:38px;border-radius:13px;background:var(--mint);display:grid;place-items:center;flex:none}.tile:nth-child(2) .sym,.peach{background:#ffebda;color:#994e28}.tile:nth-child(3) .sym{background:#e8edf9;color:#435d92}.tile:nth-child(4) .sym{background:#f4edd6;color:#866426}
+.section{margin:23px 0 11px}.link{color:var(--green);font-weight:620;font-size:14px;min-height:39px;gap:4px}
+.line{width:100%;gap:12px;padding:14px 0}.line+.line{border-top:1px solid var(--edge)}.grow{flex:1;min-width:0}.grow>*{display:block}.line small{margin-top:2px}
+nav{background:#fffffff7;border-top:1px solid var(--edge);position:fixed;left:0;bottom:0;width:100%;padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:3}
+.nav{display:flex;justify-content:space-between;gap:4px}.nav button{flex:1;display:grid;justify-items:center;gap:3px;font-size:12px;padding:6px 0;border-radius:15px;color:var(--mute)}.nav .on,.on{background:var(--mint);color:var(--green);font-weight:700}
+.track{height:6px;background:#dfe7df;border-radius:6px;overflow:hidden;margin:10px 0 16px}.track i{height:100%;background:#269178;display:block;border-radius:6px}.tag,.chip{border-radius:10px;padding:5px 10px;color:var(--green);background:var(--mint);font-size:13px;font-weight:650}
+.tags{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.chip{border:1px solid var(--edge);padding:10px 12px;background:white;min-height:40px}.chip.on{color:white;background:var(--green)}
+.choice{width:100%;display:flex;align-items:flex-start;gap:11px;padding:14px;margin:0 0 10px;line-height:1.45;border-radius:15px}
+.letter{width:26px;height:26px;border:1px solid #cad8d2;display:grid;place-items:center;border-radius:9px;font-weight:bold;flex:none;font-size:13px}
+.selected,.good{background:#e4f5eb;border-color:#25936f}.bad{background:#fff0ea;border-color:#d77b68;color:var(--red)}.bad small{color:var(--red)}.good small{color:var(--green)}
+.selected .letter,.good .letter{color:white;border-color:transparent;background:var(--green)}.bad .letter{color:white;background:var(--red);border-color:transparent}
+.question{font-size:20px;line-height:1.46;letter-spacing:-.25px;margin:16px 0 19px}.result{scroll-margin-top:12px;border-left:4px solid var(--green)}.result.miss{border-left-color:var(--red)}.miss h2{color:var(--red)}
+.why{padding-top:9px;font-size:15px}.ref{font-size:13px;display:inline-block;padding:6px 10px;border-radius:9px;background:#f1f5f1;text-decoration:none}
+details>summary{cursor:pointer;font-weight:650;padding:9px 0}details>p{font-size:15px}.sample{white-space:pre-wrap;color:#264e48;font-size:16px;line-height:1.6;border-left:3px solid #eabc85;padding:4px 0 4px 13px}
+input{width:100%;padding:14px;background:white;border-radius:14px;border:1px solid #d4dfd8;margin-top:13px}
+.entry{padding:7px 15px}.entry summary{font-size:16px}.entry small{font-weight:450}.note{background:#fff2df;color:#74451d;padding:13px;border-radius:14px;font-size:13px;margin:12px 0}
+.center{text-align:center}.muted{color:var(--mute)}.star{color:#a45914;background:#fff2db}.space{margin:15px 0}.sticky{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));box-shadow:0 5px 18px #103f3b22;z-index:2}
+@media(min-width:580px){.hero{padding:32px}.hero h1{font-size:38px}.grid{grid-template-columns:repeat(4,1fr)}.question{font-size:23px}.tile{padding:17px 12px}}
+@media(max-width:360px){header,main,.nav{padding-left:12px;padding-right:12px}.hero h1{font-size:27px}.tile{padding:12px}.art{right:-28px}}
+</style>
+</head>
+<body>
+<header><button class="brand" data-go="home"><img src="icon.svg" alt="">VAQ Prep</button><div class="end" id="tools"></div></header>
+<main id="main"></main>
+<nav aria-label="主导航"><div class="nav" id="nav"></div></nav>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
