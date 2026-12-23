@@ -62,13 +62,127 @@ const section=(title,more='')=>`<div class="row section"><h2>${title}</h2>${more
 const heading=(tag,title,desc='')=>`<div class="cap">${tag}</div><h1>${title}</h1><p class="small">${desc}</p>`;
 const line=(act,k,title,desc)=>button(act,`<span class="sym">${icons[k]?ico(k):k}</span><span class="grow"><b>${title}</b><small>${desc}</small></span>${ico('right',18)}`,'line');
 const tile=(act,k,l,d)=>button(act,`<span class="row full"><span class="sym">${ico(k)}</span>${ico('right',17)}</span><strong>${l}</strong><small>${d}</small>`,'tile');
-function source(code){
-  const k=code.startsWith('HRA')?'HRA':sources[code]?code:'Act';
-  const [name,url]=sources[k];
-  const label=k==='Act'&&code!=='Act'?'VOCAA · '+code:k==='HRA'?code:name;
-  return `<a class="ref" href="${url}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
+// Question IDs are zero-based, shared with the progress log.
+const sections={
+  Guide:[
+    [[2],'after-2009','Violence after 2009'],
+    [[7,67],'aggravation','Aggravation of pre-existing conditions'],
+    [[12],'witness','Witnesses'],
+    [[14],'related','Related victims'],
+    [[19],'parent','Parent secondary victims'],
+    [[20],'all','Reporting · All victims'],
+    [[22],'special-primary','Reporting · Special primary victims'],
+    [[29],'before-2009','Violence before 2009'],
+    [[53],'time-limit-requirements','Time limit requirements'],
+    [[169],'offender-debt-recovery-scheme','Offender debt recovery'],
+    [[189],'offender-debt-recovery-scheme','Safety issues','Safety issues']
+  ],
+  Apply:[
+    [[1],'who-cannot-apply','Who cannot apply'],
+    [[30],'in-short','Online eligibility'],
+    [[34],'collapse-accordion-881472-1','Apply online · Steps 5–6'],
+    [[18,31,32,33,39],'collapse-accordion-881472-2','Apply by post or email · Step 1'],
+    [[188],'how-long-it-takes','How long it takes']
+  ],
+  ID:[
+    [[35],'component_876753','List A / B','Applicants making a claim for financial assistance'],
+    [[36],'component_876753','Posting copies','If you are posting your application'],
+    [[37],'component_876753','Digital licence','an image of the digital licence showing all information'],
+    [[47,208],'content','Child application','If the application is for a child'],
+    [[48],'content','Child Safety','If a government worker is making an application']
+  ],
+  Docs:[
+    [[67,102],'component_876783','Injuries','Documents and information about your injuries'],
+    [[68,122,216],'component_876783','Receipts & invoices','Documents and information about your recovery expenses']
+  ],
+  Earnings:[
+    [[39],'collapse-accordion-904967-2','Request by email · Part B'],
+    [[100,103,105],'collapse-accordion-904967-1','Gather your documents']
+  ],
+  Legal:[
+    [[108],'who-can-use-this-service','Who cannot apply · $500'],
+    [[109],'who-can','Who can apply'],
+    [[194],'should-know','What you should know']
+  ],
+  Other:[
+    [[115],'should-know','What you should know'],
+    [[116,117],'should-know','Household items','Claim limits for eligible household items']
+  ],
+  Role:[
+    [[170],'','Appointment','The Assessor will be appointed'],
+    [[179,187,220],'','Culture','Demonstrate cultural capability'],
+    [[181,182,183,184,180,211],'','Case management','Responsible for the case-management of applications'],
+    [[185],'','Service improvement','Identifies and implements ways to continually improve services'],
+    [[207,213],'','Decisions','Undertakes evidence-based decision making'],
+    [[223],'','Supervision','seeks guidance when required'],
+    [[186,188,189,200,201,210,221],'','Client service','Delivers quality and responsive services'],
+    [[174,203,204,219,222],'','Stakeholders','Communicates effectively and creates trusting relationships']
+  ]
+};
+const pdfFiles={
+  G1:'guideline-1-financial-assistance-for-counselling.pdf',
+  G2:'guideline-2-medical-treatments-and-financial-assistance.pdf',
+  G3:'guideline-3-financial-assistance-for-medical-and-counselling.pdf',
+  G4:'guideline-4-financial-assistance-for-travel-expenses.pdf',
+  G5:'guideline-5-loss-or-damage-to-cothing.pdf',
+  G6:'guideline-6-granting-financial-assistance-for-security-under-exceptional-circumstances.pdf',
+  G7:'guideline-7-granting-financial-assistance-for-loss-of-earnings.pdf',
+  G8:'guideline-8-granting-assistance-for-relocation-under-exceptional-circumstances.pdf',
+  G10:'guideline-10-granting-financial-assistance-for-cultural-expenses.pdf',
+  G11:'guideline-11-granting-financial-assistance-for-applicants-in-remote-communities.pdf'
+};
+const groups={
+  'ss 59–60':[60,59], 'ss 38–39':[38,39], 'ss 41–42':[41,42],
+  'ss 38, 41, 44, 48':[44,38,41,48], 'ss 97–98':[97,98], 'ss 31–34':[31,32,33,34],
+  'ss 36E–36F':['36E','36F'], 'ss 36G–36J':['36G','36H','36I','36J'],
+  'ss 121–123':[121,122,123], 'ss 102–103':[102,103], 'ss 109–110A':['110A',109,110],
+  'ss 65–66':[65,66], 'ss 93–94':[93,94]
+};
+const definitions={
+  's 26(1)':'sec.26-def.primaryvictim', 's 26(3)':'sec.26-def.parentsecondaryvictim',
+  's 26(4)':'sec.26-def.witnesssecondaryvictim', 's 26(5)':'sec.26-def.relatedvictim',
+  's 26(5),(7)':'sec.26-def.relatedvictim','s 26(7)':'sec.26-ssec.7-def.closefamilymember',
+  's 81(2)':'sec.81-ssec.2-def.specialprimaryvictim','s 81(2)(b)':'sec.81-ssec.2-def.specialprimaryvictim',
+  'Sch 3':'sch.3-def.moreseriousactofviolence'
+};
+const refLink=(url,label)=>`<a class="ref" href="${url}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
+function source(code,id){
+  if(id===undefined)return refLink(sources[code][1],sources[code][0]);
+  if(groups[code])return groups[code].map(n=>source('s '+n,id)).join('');
+  if(code==='Sch 2 ss 2–3')return source('Sch 2 s 3',id)+source('Sch 2 s 2',id);
+  if(code.startsWith('HRA '))return refLink(sources.HRA[1]+'#sec.'+code.slice(4),code);
+  if(!sources[code]){
+    let anchor=definitions[code]||code.replace(/\(.*/,'').replace(/^s /,'sec.').replace(/^Ch /,'ch.').replace(/^Sch /,'sch.').replace(' s ','-sec.');
+    let label=code;
+    if(code==='Ch 6'){anchor='sec.153';label+=' · s 153'}
+    if(code==='Sch 2 s 2')label+=' · 金额';
+    if(code==='Sch 2 s 3'){
+      const category=['A','B','C','D','B'][id-80];
+      if(category){
+        anchor+='-def.category'+category+'actofviolence';
+        label+=' · 类别 '+category;
+      }
+    }
+    if(id===88&&code==='Sch 2 s 1(3)')anchor+='-ssec.3-def.seriousinjury';
+    return refLink(sources.Act[1]+'#'+anchor,'VOCAA · '+label);
+  }
+  const [name,url]=sources[code];
+  const location=sections[code]?.find(([ids])=>ids.includes(id));
+  if(location){
+    const [,anchor,title,phrase]=location;
+    const text=phrase?':~:text='+encodeURIComponent(phrase).replace(/-/g,'%2D'):'';
+    return refLink(url+'#'+anchor+text,name.split(' · ')[0]+' · '+title);
+  }
+  if(pdfFiles[code]){
+    const page=[91,100,102,103,104,105,112,118,204,205,206,221].includes(id)?2:1;
+    const file=url.replace('victim-assist-queensland-guidelines','956e3189-a55f-4957-bd08-a6c1275d060f')+'/download/'+pdfFiles[code];
+    return refLink(file+'#page='+page,name+' · p. '+page);
+  }
+  if(code==='Urgent')return refLink(url+'#page=1',name+' · p. 1');
+  if(code==='Police')return refLink(url,name+' · p. 5');
+  return refLink(url,name);
 }
-const refs=q=>`<div class="tags">${q.r.split(';').map(source).join('')}</div>`;
+const refs=q=>`<div class="tags">${q.r.split(';').map(code=>source(code,q.id)).join('')}</div>`;
 const disclaimer='个人备考练习 · 虚构案例 · 请勿输入真实个案资料';
 function home(){
   const seen=Object.keys(state.log).length;
@@ -125,7 +239,7 @@ function info(){
   return heading('Sources · 23 Dec 2026','依据与使用说明','个人学习工具，与昆州政府无隶属关系。')+
     `<div class="note">${disclaimer}。所有例题按题设作答，金额为澳元。练习不代替个案判断、法律意见或部门指引。</div>
     <p>以昆州现行法及公开指引为基础，默认近期新申请。旧案须核对过渡条款，办理时重新检查费率、表格、时限、授权及政策。链接需要联网。</p>
-    <p>VOCAA 指 Victims of Crime Assistance Act 2009。s 为条，Sch 为附表。打开法律全文后可用条号查找。HRA 指 Human Rights Act 2019。</p>
+    <p>VOCAA 指 Victims of Crime Assistance Act 2009。HRA 指 Human Rights Act 2019。点解析下的链接可直达对应条文或指南小节。s 为条，括号为款项，Sch 为附表。若手机未自动定位，请按按钮上的小节名或 PDF 页码查找。</p>
     <p>岗位练习参考 AO4 Assessor QLD/706073/26 的公开职责。工作沟通、优先级及文书是示范，不代表内部系统流程、官方文书或授权指令。</p>
     <p>iPhone 使用 Safari 分享菜单中的“添加到主屏幕”。联网完成首次缓存后可离线练习，进度保存在设备上。</p>
     <p class="small" id="offline">${offlineText}</p>${section('官方资料')}${Object.keys(sources).map(k=>'<div class="line">'+source(k)+'</div>').join('')}`;
